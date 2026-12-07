@@ -9,7 +9,7 @@ export function BottomNav() {
   const { t } = useTranslation()
 
   // Hide bottom nav on certain sub-pages and auth screens
-  const hideOn = ['/auth', '/login', '/payment', '/success', '/hub-detail', '/notifications', '/faq', '/live-chat', '/chat-support']
+  const hideOn = ['/auth', '/login', '/payment', '/success', '/hub-detail', '/notifications', '/faq', '/live-chat', '/chat-support', '/subscription']
   if (hideOn.some((p) => location.pathname.startsWith(p))) return null
 
   const navItem = (to: string, Icon: React.ElementType, label: string, badge?: number) => (

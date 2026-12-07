@@ -14,6 +14,7 @@ import { FAQ } from './pages/FAQ'
 import { LiveChatTopics } from './pages/LiveChatTopics'
 import { ChatSupport } from './pages/ChatSupport'
 import { Auth } from './pages/Auth'
+import { Subscription } from './pages/Subscription'
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: 'my-locker', element: <MyLocker /> },
       { path: 'transactions', element: <Transactions /> },
       { path: 'account', element: <Account /> },
+      { path: 'subscription', element: <Subscription /> },
       { path: 'notifications', element: <Notifications /> },
       { path: 'faq', element: <FAQ /> },
       { path: 'live-chat', element: <LiveChatTopics /> },

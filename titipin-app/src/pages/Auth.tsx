@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { supabase, loadLastLoginEmail } from '../lib/supabase'
+import { TitipinLogo } from '../components/TitipinLogo'
 
 export function Auth() {
   const navigate = useNavigate()
@@ -210,9 +211,12 @@ export function Auth() {
               <ArrowLeft size={18} className="text-white" />
             </button>
           )}
-          <span className="text-sm font-semibold tracking-wide text-green-200 uppercase">
-            Titipin Account
-          </span>
+          <div className="flex items-center gap-2.5">
+            <TitipinLogo size={32} className="shadow-xs ring-1 ring-white/25 rounded-[7px]" />
+            <span className="text-sm font-bold tracking-wide text-white">
+              Titipin
+            </span>
+          </div>
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight">

@@ -35,8 +35,31 @@ function isValidUUID(str?: string | null): boolean {
 function normalizePaymentMethod(method?: string): PaymentMethod {
   if (!method) return 'qris'
   const m = method.toLowerCase()
-  if (m === 'va' || m === 'virtual_account' || m.includes('virtual')) return 'virtual_account'
-  if (m === 'ewallet' || m === 'e-wallet' || m.includes('wallet')) return 'ewallet'
+  if (
+    m === 'va' ||
+    m === 'virtual_account' ||
+    m.includes('virtual') ||
+    m.includes('bca') ||
+    m.includes('mandiri') ||
+    m.includes('bni') ||
+    m.includes('bri') ||
+    m.includes('permata') ||
+    m.includes('bank')
+  ) {
+    return 'virtual_account'
+  }
+  if (
+    m === 'ewallet' ||
+    m === 'e-wallet' ||
+    m.includes('wallet') ||
+    m.includes('ovo') ||
+    m.includes('dana') ||
+    m.includes('shopee') ||
+    m.includes('gopay') ||
+    m.includes('linkaja')
+  ) {
+    return 'ewallet'
+  }
   return 'qris'
 }
 
@@ -600,7 +623,8 @@ export async function markBookingOverdue(
 export async function confirmItemsRetrieved(
   bookingId: string | null,
   lockerNumber: string,
-  accessMethod: AccessMethod = 'REMOTE_APP'
+  accessMethod: AccessMethod = 'REMOTE_APP',
+  paymentMethod: string = 'QRIS'
 ): Promise<{
   success: boolean
   lateFee: number
@@ -609,6 +633,7 @@ export async function confirmItemsRetrieved(
 }> {
   try {
     let lateFee = 0
+    const normalizedMethod = normalizePaymentMethod(paymentMethod)
 
     if (bookingId && isValidUUID(bookingId)) {
       const { data, error: rpcErr } = await supabase
@@ -619,7 +644,7 @@ export async function confirmItemsRetrieved(
         // Hitung denda secara lokal jika RPC belum terpasang di Supabase
         const { data: bookingRow } = await supabase
           .from('bookings')
-          .select('expires_at')
+          .select('expires_at, user_id, hub_id')
           .eq('id', bookingId)
           .maybeSingle()
 
@@ -635,6 +660,7 @@ export async function confirmItemsRetrieved(
           .update({
             status: 'finished',
             finished_at: new Date().toISOString(),
+            late_fee: lateFee,
             updated_at: new Date().toISOString(),
           })
           .eq('id', bookingId)
@@ -650,8 +676,28 @@ export async function confirmItemsRetrieved(
             updated_at: new Date().toISOString(),
           })
           .eq('current_booking_id', bookingId)
+
+        if (lateFee > 0 && bookingRow?.user_id) {
+          await supabase.from('transactions').insert({
+            user_id: bookingRow.user_id,
+            booking_id: bookingId,
+            hub_id: bookingRow.hub_id || null,
+            type: 'per_hour',
+            method: normalizedMethod,
+            amount: lateFee,
+            status: 'success',
+            description: `Denda Overdue Loker ${lockerNumber}`,
+          })
+        }
       } else {
         lateFee = data?.late_fee ?? 0
+        // Sync payment method (e.g. ewallet / virtual_account) onto the fine transaction created by RPC
+        if (data?.transaction_id && normalizedMethod !== 'qris') {
+          await supabase
+            .from('transactions')
+            .update({ method: normalizedMethod })
+            .eq('id', data.transaction_id)
+        }
       }
     } else {
       await supabase
@@ -1150,7 +1196,7 @@ export async function fetchUserTransactions(userId?: string): Promise<{
     lockerNumber: string
     duration?: number
     amount: number
-    type: 'per-hour' | 'subscription'
+    type: 'per-hour' | 'subscription' | 'fine'
     method?: string
     status: 'success' | 'plan'
   }>
@@ -1183,12 +1229,14 @@ export async function fetchUserTransactions(userId?: string): Promise<{
     const mapped = (data || []).map((row: any) => {
       const desc: string = row.description || ''
       const isMonthlyPass = desc.includes('Monthly Pass') || (row.type === 'subscription' && row.amount >= 100000)
+      const isOverdueFine = desc.toLowerCase().includes('denda') || desc.toLowerCase().includes('overdue')
       const lockerMatch = desc.match(/\b([SML]-\d+)\b/i)
       const lockerNumber = isMonthlyPass ? 'Member Pass' : lockerMatch ? lockerMatch[1].toUpperCase() : 'Loker'
       const lockerSize = isMonthlyPass ? 'S/M' : lockerNumber[0] === 'S' || lockerNumber[0] === 'M' || lockerNumber[0] === 'L' ? lockerNumber[0] : 'M'
       const durMatch = desc.match(/(\d+)\s*hr/i)
       const duration = durMatch ? Number(durMatch[1]) : undefined
-      const hubName = row.hub?.name || (isMonthlyPass ? 'All Hubs (Member VIP)' : 'Titipin Hub')
+      const baseHubName = row.hub?.name || (isMonthlyPass ? 'All Hubs (Member VIP)' : 'Titipin Hub')
+      const hubName = isOverdueFine ? `${baseHubName} (Denda Overdue)` : baseHubName
       const methodLabel =
         row.method === 'qris'
           ? 'QRIS'
@@ -1198,6 +1246,12 @@ export async function fetchUserTransactions(userId?: string): Promise<{
           ? 'Virtual Account'
           : row.method || 'QRIS'
 
+      const txType: 'per-hour' | 'subscription' | 'fine' = isOverdueFine
+        ? 'fine'
+        : row.type === 'subscription'
+        ? 'subscription'
+        : 'per-hour'
+
       return {
         id: row.id,
         date: row.created_at ? String(row.created_at).split('T')[0] : new Date().toISOString().split('T')[0],
@@ -1206,7 +1260,7 @@ export async function fetchUserTransactions(userId?: string): Promise<{
         lockerNumber,
         duration,
         amount: Number(row.amount || 0),
-        type: (row.type === 'subscription' ? 'subscription' : 'per-hour') as 'per-hour' | 'subscription',
+        type: txType,
         method: methodLabel,
         status: (isMonthlyPass ? 'plan' : 'success') as 'success' | 'plan',
       }

@@ -6,14 +6,11 @@ import { useTranslation } from '../utils/i18n'
 import { supabase } from '../lib/supabase'
 import { checkForAppUpdate, getInstalledAppVersion, CURRENT_APP_VERSION, type AppVersionInfo } from '../lib/versionService'
 import { AppUpdateModal } from '../components/AppUpdateModal'
-
-function formatIDR(amount: number) {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
-}
+import { TitipinLogo } from '../components/TitipinLogo'
 
 export function Account() {
   const navigate = useNavigate()
-  const { userName, userEmail, isAuthenticated, hasMonthlyPlan, logoutUser, language, setLanguage } = useStore()
+  const { userName, userEmail, isAuthenticated, hasMonthlyPlan, planExpiresAt, logoutUser, language, setLanguage } = useStore()
   const { t } = useTranslation()
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false)
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
@@ -160,12 +157,23 @@ export function Account() {
       </div>
 
       <div className="flex-1 px-4 py-5 space-y-5">
-        {/* Monthly Subscription Membership Pass Card */}
-        <div className={`rounded-2xl p-4 border transition-all ${
-          hasMonthlyPlan
-            ? 'bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 border-green-600 text-white shadow-md'
-            : 'bg-gray-50 border-gray-200'
-        }`}>
+        {/* Monthly Subscription Membership Pass Card — Clickable to open dedicated VIP benefits page */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/subscription')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              navigate('/subscription')
+            }
+          }}
+          className={`rounded-2xl p-4 border transition-all cursor-pointer active:scale-[0.99] ${
+            hasMonthlyPlan
+              ? 'bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 border-green-600 text-white shadow-md hover:shadow-lg'
+              : 'bg-gray-50 border-gray-200 hover:border-green-300 hover:bg-green-50/30'
+          }`}
+        >
           <div className="flex items-start justify-between mb-3">
             <div>
               <div className="flex items-center gap-2 mb-0.5">
@@ -188,21 +196,24 @@ export function Account() {
           </div>
 
           {!hasMonthlyPlan ? (
-            <div>
-              <p className="text-xs text-gray-500 mb-3">
-                {language === 'en'
-                  ? `Only ${formatIDR(125000)}/month for unlimited daily access to Size S and M lockers.`
-                  : `Cukup ${formatIDR(125000)}/bulan untuk akses loker S dan M setiap hari bebas biaya jam sewa.`}
-              </p>
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between text-xs font-bold text-green-700">
+                <span>{language === 'en' ? 'View all VIP benefits' : 'Lihat semua benefit VIP'}</span>
+                <ChevronRight size={16} />
+              </div>
               <button
-                onClick={() => navigate('/payment?type=subscription')}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate('/payment?type=subscription')
+                }}
                 className="w-full py-3 bg-green-700 text-white rounded-xl font-bold text-xs hover:bg-green-800 active:scale-95 transition-all shadow-sm"
               >
                 {t('accSubscribeBtn')}
               </button>
             </div>
           ) : (
-            <div className="pt-3 border-t border-green-600/60 space-y-2">
+            <div className="pt-3 border-t border-green-600/60 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-green-100">
                 <span className="flex items-center gap-1.5 font-medium whitespace-nowrap">
                   <CheckCircle2 size={14} className="text-amber-300 flex-shrink-0" />
@@ -213,8 +224,22 @@ export function Account() {
                 </span>
               </div>
               <p className="text-[11px] text-green-200">
-                {t('accValidUntil', { date: language === 'en' ? '17 December 2026' : '17 Desember 2026' })}
+                {t('accValidUntil', {
+                  date: planExpiresAt
+                    ? new Date(planExpiresAt).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })
+                    : language === 'en'
+                    ? '17 December 2026'
+                    : '17 Desember 2026',
+                })}
               </p>
+              <div className="w-full py-2 px-3 bg-white/15 hover:bg-white/20 rounded-xl flex items-center justify-between text-xs font-bold text-white transition-colors">
+                <span>{language === 'en' ? 'Check your VIP benefits' : 'Cek benefitmu'}</span>
+                <ChevronRight size={15} />
+              </div>
             </div>
           )}
         </div>
@@ -245,7 +270,10 @@ export function Account() {
           ))}
         </div>
 
-        <p className="text-center text-xs text-gray-400 pb-2">Titipin v1.0.11 • Smart Digital Locker</p>
+        <div className="flex items-center justify-center gap-2 text-xs text-gray-400 pb-6">
+          <TitipinLogo size={18} className="flex-shrink-0" />
+          <span>Titipin v1.0.11 • Smart Digital Locker</span>
+        </div>
       </div>
 
       {/* Language Selection Dialog / Popup */}

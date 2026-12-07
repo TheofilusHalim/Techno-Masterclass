@@ -20,7 +20,7 @@ export interface Transaction {
   lockerNumber: string
   duration?: number
   amount: number
-  type: 'per-hour' | 'subscription'
+  type: 'per-hour' | 'subscription' | 'fine'
   method?: string
   status: 'success' | 'plan'
 }
@@ -454,7 +454,7 @@ export const useStore = create<AppState>((set, get) => ({
   retrieveItems: async (paymentMethod = 'QRIS') => {
     const { lockerNumber, lockerSize, lockerLocation, activeBookingId, userId, language, addTransaction } = get()
     try {
-      const result = await confirmItemsRetrieved(activeBookingId, lockerNumber)
+      const result = await confirmItemsRetrieved(activeBookingId, lockerNumber, 'REMOTE_APP', paymentMethod)
       if (result.success) {
         if (result.lateFee > 0) {
           addTransaction({
@@ -464,19 +464,20 @@ export const useStore = create<AppState>((set, get) => ({
             lockerSize,
             lockerNumber,
             amount: result.lateFee,
-            type: 'per-hour',
+            type: 'fine',
             method: paymentMethod,
             status: 'success',
           })
         }
 
-        // Reset index ke 0 dan muat ulang sisa loker aktif dari Supabase
+        // Reset index ke 0 dan muat ulang sisa loker aktif + riwayat transaksi dari Supabase
         set({
           selectedActiveBookingIndex: 0,
           lateFee: result.lateFee,
           lockerStatus: 'idle',
         })
         await get().loadActiveBooking(userId || undefined)
+        void get().loadTransactions(userId || undefined)
 
         get().addNotification({
           type: 'success',
