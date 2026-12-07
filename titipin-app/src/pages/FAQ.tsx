@@ -61,15 +61,16 @@ export function FAQ() {
       <div className="bg-green-700 px-4 pt-12 pb-5">
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => navigate(-1)}
             aria-label={language === 'en' ? 'Back' : 'Kembali'}
-            className="p-2 rounded-full bg-green-600 hover:bg-green-500 transition-colors"
+            className="w-11 h-11 rounded-full bg-green-800/80 hover:bg-green-900 flex items-center justify-center transition-colors flex-shrink-0"
           >
-            <ArrowLeft size={18} className="text-white" />
+            <ArrowLeft size={18} className="text-white" aria-hidden="true" />
           </button>
           <div>
             <h1 className="text-white text-xl font-bold">FAQ</h1>
-            <p className="text-green-200 text-xs mt-0.5">
+            <p className="text-green-100 text-xs mt-0.5">
               {language === 'en' ? 'Frequently asked questions' : 'Pertanyaan yang sering diajukan'}
             </p>
           </div>
@@ -85,6 +86,8 @@ export function FAQ() {
             }`}
           >
             <button
+              type="button"
+              aria-expanded={openIndex === i}
               onClick={() => setOpenIndex(openIndex === i ? null : i)}
               className="w-full flex items-center justify-between px-4 py-4 text-left"
             >

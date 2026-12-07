@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
-import { ArrowLeft, MapPin, Package, Clock, CheckCircle2, ShieldCheck, AlertCircle, Sparkles, Crown, QrCode, Wallet, Landmark, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, MapPin, Package, Clock, CheckCircle2, ShieldCheck, AlertCircle, Crown, QrCode, Wallet, Landmark, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { processBookingTransaction } from '../lib/lockerService'
 import {
@@ -98,6 +98,17 @@ export function Payment() {
     setPendingInvoice(null)
     setPaymentStatusHint(null)
   }, [])
+
+  useEffect(() => {
+    if (!pendingInvoice) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !checkingPayment) {
+        clearPendingInvoice()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [pendingInvoice, checkingPayment, clearPendingInvoice])
 
   const sizeInfo = SIZES_CONFIG[selectedSize] || SIZES_CONFIG['M']
   const hourlyRate = sizeInfo.rate
@@ -410,7 +421,7 @@ export function Payment() {
             ) : (
               [
                 { icon: MapPin, label: 'Lokasi Hub', value: selectedHub },
-                { icon: Package, label: 'Ukuran Loker', value: `Size ${selectedSize} — ${sizeInfo.label}` },
+                { icon: Package, label: 'Ukuran Loker', value: `Size ${selectedSize} (${sizeInfo.label})` },
                 {
                   icon: Clock,
                   label: 'Durasi Sewa',
@@ -477,7 +488,7 @@ export function Payment() {
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Pilih Metode Pembayaran</p>
               <span className="text-[11px] text-green-700 font-semibold flex items-center gap-1">
-                <Sparkles size={12} /> Instan & Bebas Admin
+                <ShieldCheck size={12} aria-hidden="true" /> Instan & Bebas Admin
               </span>
             </div>
 
@@ -590,9 +601,9 @@ export function Payment() {
                 type="button"
                 onClick={clearPendingInvoice}
                 aria-label="Tutup"
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors flex-shrink-0"
               >
-                <X size={14} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 

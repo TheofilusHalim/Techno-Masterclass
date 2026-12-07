@@ -13,10 +13,10 @@ export interface AppVersionInfo {
   released_at: string
 }
 
-// Current fallback app version (v1.0.11)
+// Current fallback app version (v1.0.12)
 export const CURRENT_APP_VERSION = {
-  versionCode: 111,
-  versionName: '1.0.11',
+  versionCode: 112,
+  versionName: '1.0.12',
 }
 
 /**

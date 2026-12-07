@@ -33,7 +33,15 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<L.Marker[]>([])
   const userMarkerRef = useRef<L.Marker | null>(null)
+  const isMountedRef = useRef(true)
   const [locationStatus, setLocationStatus] = useState<'loading' | 'ok' | 'denied'>('loading')
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   // Default center: Petra Christian University
   const DEFAULT_LAT = -7.3131
@@ -142,24 +150,27 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
   }, [hubs, onSelectHub])
 
   const fitToHubs = useCallback(() => {
-    if (hubs.length > 0 && mapRef.current) {
+    const activeMap = mapRef.current
+    if (!isMountedRef.current || !activeMap || !activeMap.getPane('markerPane')) return
+    if (hubs.length > 0) {
       const pts = hubs
         .filter((h) => h.lat && h.lng)
         .map((h) => [h.lat!, h.lng!] as L.LatLngExpression)
       if (pts.length > 0) {
-        mapRef.current.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 15 })
+        activeMap.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 15 })
       }
     }
   }, [hubs])
 
   // Get user GPS location via Capacitor Native Plugin (with runtime permission prompt) or Browser fallback
   const fetchUserLocation = useCallback(async () => {
-    const map = mapRef.current
-    if (!map) return
+    if (!isMountedRef.current || !mapRef.current) return
 
     setLocationStatus('loading')
 
     const createPulsingUserMarker = (lat: number, lng: number) => {
+      const activeMap = mapRef.current
+      if (!isMountedRef.current || !activeMap || !activeMap.getPane('markerPane')) return
       userMarkerRef.current?.remove()
       const userIcon = L.divIcon({
         className: '',
@@ -184,7 +195,7 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
       })
 
       userMarkerRef.current = L.marker([lat, lng], { icon: userIcon })
-        .addTo(map)
+        .addTo(activeMap)
         .bindPopup('<strong>Lokasi kamu</strong>', { closeButton: false })
 
       const allPoints: L.LatLngExpression[] = [[lat, lng]]
@@ -192,19 +203,21 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
         if (h.lat && h.lng) allPoints.push([h.lat, h.lng])
       })
       if (allPoints.length > 1) {
-        map.fitBounds(L.latLngBounds(allPoints), { padding: [32, 32], maxZoom: 15 })
+        activeMap.fitBounds(L.latLngBounds(allPoints), { padding: [32, 32], maxZoom: 15 })
       } else {
-        map.setView([lat, lng], 15)
+        activeMap.setView([lat, lng], 15)
       }
-      setLocationStatus('ok')
+      if (isMountedRef.current) setLocationStatus('ok')
     }
 
     try {
       // 1. If running natively on Android, explicitly request permission so Android popup appears
       if (Capacitor.isNativePlatform()) {
         const check = await Geolocation.checkPermissions()
+        if (!isMountedRef.current) return
         if (check.location !== 'granted') {
           const req = await Geolocation.requestPermissions()
+          if (!isMountedRef.current) return
           if (req.location !== 'granted') {
             setLocationStatus('denied')
             fitToHubs()
@@ -221,6 +234,7 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
 
       createPulsingUserMarker(coordinates.coords.latitude, coordinates.coords.longitude)
     } catch (err) {
+      if (!isMountedRef.current) return
       console.warn('Capacitor Geolocation error, trying browser fallback:', err)
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
@@ -228,6 +242,7 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
             createPulsingUserMarker(pos.coords.latitude, pos.coords.longitude)
           },
           () => {
+            if (!isMountedRef.current) return
             setLocationStatus('denied')
             fitToHubs()
           },
@@ -256,8 +271,8 @@ export function LiveMap({ hubs, onSelectHub }: LiveMapProps) {
         title="Klik untuk mendeteksi ulang lokasi GPS"
       >
         {locationStatus === 'loading' && (
-          <span className="text-gray-600 animate-pulse flex items-center gap-1">
-            <MapPin size={11} className="text-gray-500" /> Mencari lokasi…
+          <span className="text-gray-700 flex items-center gap-1">
+            <MapPin size={11} className="text-gray-600" aria-hidden="true" /> Mencari lokasi…
           </span>
         )}
         {locationStatus === 'ok' && (

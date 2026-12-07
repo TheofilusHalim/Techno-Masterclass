@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Sparkles, Download, ArrowUpCircle } from 'lucide-react'
+import { Check, Download, ArrowUpCircle } from 'lucide-react'
 import type { AppVersionInfo } from '../lib/versionService'
 import { CURRENT_APP_VERSION, getInstalledAppVersion } from '../lib/versionService'
 import { useTranslation } from '../utils/i18n'
@@ -18,6 +18,15 @@ export function AppUpdateModal({ updateInfo, isOpen, onClose }: AppUpdateModalPr
     getInstalledAppVersion().then((v) => setCurrentVersion(v.versionName))
   }, [])
 
+  useEffect(() => {
+    if (!isOpen || updateInfo.is_critical) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, updateInfo.is_critical, onClose])
+
   if (!isOpen) return null
 
   const handleDownloadAndInstall = () => {
@@ -33,20 +42,19 @@ export function AppUpdateModal({ updateInfo, isOpen, onClose }: AppUpdateModalPr
   return (
     <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
       <div className="w-full max-w-sm bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200">
-        {/* Header with decorative badge */}
+        {/* Header */}
         <div className="bg-gradient-to-br from-green-700 via-green-800 to-emerald-900 p-6 text-white text-center relative">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-lg mb-3">
-            <ArrowUpCircle size={32} className="text-amber-300 animate-pulse" />
+            <ArrowUpCircle size={32} className="text-amber-300" aria-hidden="true" />
           </div>
           <span className="inline-flex items-center gap-1 bg-amber-400 text-amber-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1.5 shadow-xs">
-            <Sparkles size={11} />
             {language === 'en' ? 'New Update Available' : 'Pembaruan Tersedia'}
           </span>
           <h2 className="text-xl font-black tracking-tight">{updateInfo.title || 'Titipin App Update'}</h2>
-          <div className="flex items-center justify-center gap-2 mt-2 text-xs text-green-200 font-mono">
+          <div className="flex items-center justify-center gap-2 mt-2 text-xs text-green-100 font-mono tabular-nums">
             <span className="bg-black/25 px-2 py-0.5 rounded-md">v{currentVersion}</span>
-            <span>→</span>
-            <span className="bg-emerald-500 text-white font-bold px-2 py-0.5 rounded-md">v{updateInfo.version_name}</span>
+            <span>-&gt;</span>
+            <span className="bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-md">v{updateInfo.version_name}</span>
           </div>
         </div>
 
@@ -59,7 +67,7 @@ export function AppUpdateModal({ updateInfo, isOpen, onClose }: AppUpdateModalPr
             <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-3.5 space-y-2 max-h-48 overflow-y-auto">
               {notes.map((note, idx) => (
                 <div key={idx} className="flex items-start gap-2 text-xs text-gray-700 leading-relaxed">
-                  <span className="text-green-600 font-bold mt-0.5">✓</span>
+                  <Check size={14} className="text-green-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{note.replace(/^[•\-*]\s*/, '')}</span>
                 </div>
               ))}

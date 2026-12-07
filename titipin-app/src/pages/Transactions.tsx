@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import {
   Receipt,
   CalendarDays,
@@ -10,6 +10,8 @@ import {
   Timer,
   AlertTriangle,
   PackageCheck,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, type Transaction } from '../store/useStore'
@@ -58,10 +60,22 @@ export function Transactions() {
   const { transactions, loadTransactions, userId } = useStore()
   const { t, language } = useTranslation()
   const [filter, setFilter] = useState<TransactionFilter>('all')
+  const [isLoadingTx, setIsLoadingTx] = useState(true)
+  const [txError, setTxError] = useState<string | null>(null)
+
+  const fetchHistory = useCallback(async () => {
+    setIsLoadingTx(true)
+    setTxError(null)
+    const res = await loadTransactions(userId || undefined)
+    if (res?.error) {
+      setTxError(res.error)
+    }
+    setIsLoadingTx(false)
+  }, [loadTransactions, userId])
 
   useEffect(() => {
-    loadTransactions(userId || undefined)
-  }, [loadTransactions, userId])
+    void fetchHistory()
+  }, [fetchHistory])
 
   const counts = {
     all: transactions.length,
@@ -94,11 +108,12 @@ export function Transactions() {
       <div className="bg-green-700 px-4 pt-12 pb-5 text-white">
         <div className="flex items-center gap-3 mb-4">
           <button
+            type="button"
             onClick={() => navigate(-1)}
             aria-label={language === 'en' ? 'Back' : 'Kembali'}
-            className="p-2 rounded-full bg-green-600 hover:bg-green-500 active:scale-95 transition-all text-white"
+            className="w-11 h-11 rounded-full bg-green-800/80 hover:bg-green-900 active:scale-95 transition-all text-white flex items-center justify-center flex-shrink-0"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={18} aria-hidden="true" />
           </button>
           <h1 className="text-2xl font-black tracking-tight">{t('txTitle')}</h1>
         </div>
@@ -112,21 +127,21 @@ export function Transactions() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 ${
+                className={`px-1.5 min-h-[44px] py-2 rounded-xl text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 ${
                   active
                     ? 'bg-white text-green-800 shadow-sm'
-                    : 'bg-green-800/80 text-green-200 hover:bg-green-600 hover:text-white'
+                    : 'bg-green-800/90 text-green-100 hover:bg-green-900 hover:text-white'
                 }`}
               >
                 <span className="truncate">{label}</span>
                 {count > 0 && (
                   <span
-                    className={`text-[9px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold tabular-nums ${
                       active
                         ? key === 'fine'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-green-100 text-green-800'
-                        : 'bg-black/20 text-green-100'
+                        : 'bg-black/25 text-green-100'
                     }`}
                   >
                     {count}
@@ -139,22 +154,52 @@ export function Transactions() {
       </div>
 
       <div className="flex-1 px-4 py-5 overflow-y-auto">
-        <div className="flex items-center justify-between mb-3 text-xs text-gray-500">
+        <div className="flex items-center justify-between mb-3 text-xs text-gray-600">
           <span>{t('txShowing', { count: filtered.length })}</span>
           <span className="font-semibold text-green-700">{t('txAuditSecure')}</span>
         </div>
 
-        {filtered.length === 0 ? (
-          <div className="text-center py-20 text-gray-400">
+        {isLoadingTx && transactions.length === 0 ? (
+          <div className="text-center py-20 text-gray-600 space-y-2.5">
+            <Loader2 size={28} className="animate-spin text-green-700 mx-auto" aria-hidden="true" />
+            <p className="text-sm font-bold text-gray-800">
+              {language === 'en' ? 'Loading transaction history...' : 'Memuat riwayat transaksi...'}
+            </p>
+            <p className="text-xs text-gray-500">
+              {language === 'en' ? 'Syncing your latest locker payments' : 'Menyinkronkan catatan pembayaran terbaru Anda'}
+            </p>
+          </div>
+        ) : txError && transactions.length === 0 ? (
+          <div className="text-center py-16 px-4 space-y-3 bg-rose-50/60 border border-rose-200 rounded-2xl">
+            <AlertTriangle size={28} className="text-rose-600 mx-auto" aria-hidden="true" />
+            <p className="text-sm font-bold text-gray-900">
+              {language === 'en' ? 'Could not load transactions' : 'Gagal memuat riwayat transaksi'}
+            </p>
+            <p className="text-xs text-gray-600 max-w-xs mx-auto">
+              {language === 'en'
+                ? 'Please check your internet connection and reload.'
+                : 'Periksa koneksi internet Anda lalu muat ulang daftar transaksi.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void fetchHistory()}
+              className="min-h-[44px] px-5 py-2.5 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800 transition-colors inline-flex items-center gap-1.5"
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>{language === 'en' ? 'Reload' : 'Muat Ulang'}</span>
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-20 text-gray-500">
             <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
               {filter === 'fine' ? (
-                <AlertTriangle size={30} className="text-gray-400" />
+                <AlertTriangle size={30} className="text-gray-500" aria-hidden="true" />
               ) : filter === 'subscription' ? (
-                <Crown size={30} className="text-gray-400" />
+                <Crown size={30} className="text-gray-500" aria-hidden="true" />
               ) : filter === 'per-hour' ? (
-                <Timer size={30} className="text-gray-400" />
+                <Timer size={30} className="text-gray-500" aria-hidden="true" />
               ) : (
-                <Receipt size={30} className="text-gray-400" />
+                <Receipt size={30} className="text-gray-500" aria-hidden="true" />
               )}
             </div>
             <p className="text-sm font-bold text-gray-700">
@@ -172,7 +217,7 @@ export function Transactions() {
                   : 'Belum Ada Transaksi Per Jam'
                 : t('txNoData')}
             </p>
-            <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">
+            <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
               {filter === 'fine'
                 ? language === 'en'
                   ? 'Great job! You have no overdue fine history.'
@@ -181,8 +226,9 @@ export function Transactions() {
             </p>
             {filter !== 'fine' && (
               <button
+                type="button"
                 onClick={() => navigate('/nearby-lockers')}
-                className="mt-4 px-5 py-2.5 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800 active:scale-95 transition-all"
+                className="mt-4 min-h-[44px] px-5 py-2.5 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800 active:scale-95 transition-all"
               >
                 {t('txBookNow')}
               </button>
@@ -312,7 +358,7 @@ export function Transactions() {
                     </div>
 
                     <div className="text-right flex-shrink-0">
-                      <p className={`text-sm font-black ${iconConfig.amountClass}`}>
+                      <p className={`text-sm font-black tabular-nums ${iconConfig.amountClass}`}>
                         {formatIDR(tx.amount)}
                       </p>
                       <span

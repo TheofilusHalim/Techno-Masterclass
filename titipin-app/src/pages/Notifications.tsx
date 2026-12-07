@@ -34,21 +34,24 @@ export function Notifications() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => navigate(-1)}
               aria-label="Kembali"
-              className="p-2 rounded-full bg-green-600 hover:bg-green-500 transition-colors"
+              className="w-11 h-11 rounded-full bg-green-800/80 hover:bg-green-900 flex items-center justify-center transition-colors flex-shrink-0"
             >
-              <ArrowLeft size={18} className="text-white" />
+              <ArrowLeft size={18} className="text-white" aria-hidden="true" />
             </button>
             <h1 className="text-white text-xl font-bold">{t('notifTitle')}</h1>
           </div>
           {notifications.length > 0 && (
             <button
+              type="button"
               onClick={clearNotifications}
-              className="p-2 rounded-full bg-green-800/80 hover:bg-green-600 text-green-100 text-xs flex items-center gap-1 transition-all"
+              aria-label="Bersihkan riwayat notifikasi"
+              className="w-11 h-11 rounded-full bg-green-800/80 hover:bg-green-900 text-green-100 flex items-center justify-center transition-all flex-shrink-0"
               title="Bersihkan riwayat notifikasi"
             >
-              <Trash2 size={14} />
+              <Trash2 size={16} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -62,7 +65,7 @@ export function Notifications() {
               <Bell size={30} className="text-gray-400" />
             </div>
             <p className="text-sm font-bold text-gray-700">{t('notifEmpty')}</p>
-            <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto leading-relaxed">{t('notifEmptySub')}</p>
+            <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto leading-relaxed">{t('notifEmptySub')}</p>
           </div>
         ) : (
           <div className="space-y-3">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, Send, Sparkles, Bot } from 'lucide-react'
+import { ArrowLeft, Send, Bot, Loader2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { askGeminiCustomerSupport, type ChatMessage, type UserContext } from '../lib/geminiChatService'
 
@@ -130,27 +130,28 @@ export function ChatSupport() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => navigate(-1)}
               aria-label="Kembali"
-              className="p-2 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition-all flex items-center justify-center flex-shrink-0"
             >
-              <ArrowLeft size={18} className="text-white" />
+              <ArrowLeft size={18} className="text-white" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-2.5">
               <div className="relative">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 border border-white/30 flex items-center justify-center text-white font-black text-sm shadow-sm">
-                  <Bot size={20} />
+                <div className="w-10 h-10 rounded-full bg-emerald-600 border border-white/30 flex items-center justify-center text-white font-black text-sm shadow-sm">
+                  <Bot size={20} aria-hidden="true" />
                 </div>
-                <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-300 rounded-full border-2 border-green-800 animate-pulse" />
+                <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-300 rounded-full border-2 border-green-800" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
                   <p className="text-white text-sm font-bold tracking-tight">Titi • Titipin Support</p>
-                  <span className="bg-amber-400 text-amber-950 text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase flex items-center gap-0.5">
-                    <Sparkles size={8} /> AI 24/7
+                  <span className="bg-amber-400 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-full">
+                    Titi Bot
                   </span>
                 </div>
-                <p className="text-green-200 text-[11px] font-medium">
+                <p className="text-green-100 text-[11px] font-medium">
                   {topic} • Online
                 </p>
               </div>
@@ -205,15 +206,9 @@ export function ChatSupport() {
               <Bot size={14} />
             </div>
             <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-xs px-4 py-3 shadow-xs">
-              <div className="flex items-center gap-1.5">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce"
-                    style={{ animationDelay: `${i * 0.15}s` }}
-                  />
-                ))}
-                <span className="text-[10px] text-gray-400 font-medium ml-1">Titi sedang mengetik...</span>
+              <div className="flex items-center gap-2">
+                <Loader2 size={14} className="animate-spin text-green-700" aria-hidden="true" />
+                <span className="text-xs text-gray-600 font-medium">Titi sedang mengetik...</span>
               </div>
             </div>
           </div>
@@ -229,7 +224,7 @@ export function ChatSupport() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
             placeholder={language === 'en' ? 'Ask anything to AI Support...' : 'Tanyakan apa saja ke AI Support...'}
-            className="flex-1 bg-gray-100 rounded-full px-4 py-2.5 text-xs sm:text-sm text-gray-800 outline-none focus:ring-2 focus:ring-green-400 focus:bg-white transition-all"
+            className="flex-1 bg-gray-100 rounded-full px-4 py-2.5 text-xs sm:text-sm text-gray-800 focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
           />
           <button
             onClick={sendMessage}

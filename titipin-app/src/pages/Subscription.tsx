@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Crown,
-  Sparkles,
   Tag,
   Calendar,
   CreditCard,
@@ -79,10 +78,13 @@ export function Subscription() {
     (b) => b.payment_type === 'subscription' && (b.status === 'active' || b.status === 'extended')
   ).length
 
-  const benefits = [
+  const coreBenefits = [
     {
       icon: Backpack,
-      iconBg: 'bg-emerald-100 text-emerald-700',
+      iconBg: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
+      tagColor: 'text-emerald-700',
+      stubBg: 'bg-emerald-50/70',
+      metricColor: 'text-emerald-800',
       tag: language === 'en' ? 'Size S Locker' : 'Loker Ukuran S',
       title: language === 'en' ? 'Free Hourly Rentals' : 'Gratis Sewa Per Jam',
       desc:
@@ -94,7 +96,10 @@ export function Subscription() {
     },
     {
       icon: Briefcase,
-      iconBg: 'bg-green-100 text-green-700',
+      iconBg: 'bg-green-50 text-green-700 border border-green-200/80',
+      tagColor: 'text-green-700',
+      stubBg: 'bg-green-50/70',
+      metricColor: 'text-green-800',
       tag: language === 'en' ? 'Size M Locker' : 'Loker Ukuran M',
       title: language === 'en' ? 'Free Cabin & Helmet Storage' : 'Gratis Koper Kabin & Helm',
       desc:
@@ -106,7 +111,10 @@ export function Subscription() {
     },
     {
       icon: Package,
-      iconBg: 'bg-amber-100 text-amber-700',
+      iconBg: 'bg-amber-50 text-amber-700 border border-amber-200/80',
+      tagColor: 'text-amber-700',
+      stubBg: 'bg-amber-50/70',
+      metricColor: 'text-amber-800',
       tag: language === 'en' ? 'Multi-Locker Quota' : 'Kuota Multi-Loker',
       title: language === 'en' ? 'Up to 3 Simultaneous Lockers' : 'Hingga 3 Loker Sekaligus',
       desc:
@@ -116,51 +124,45 @@ export function Subscription() {
       metric: '3',
       metricSub: language === 'en' ? 'lockers' : 'loker',
     },
+  ]
+
+  const supportingBenefits = [
     {
       icon: MapPin,
-      iconBg: 'bg-teal-100 text-teal-700',
-      tag: language === 'en' ? 'All Locations' : 'Seluruh Lokasi',
+      iconBg: 'bg-emerald-50 text-emerald-700 border border-emerald-200/70',
       title: language === 'en' ? 'Access Every Titipin Hub' : 'Berlaku di Semua Hub Titipin',
       desc:
         language === 'en'
-          ? 'Campuses, train stations, airports & malls in Surabaya'
+          ? 'Campuses, stations, airports & malls in Surabaya & Sidoarjo'
           : 'Kampus, stasiun, bandara, & mall di Surabaya & Sidoarjo',
-      metric: '18',
-      metricSub: 'hub',
+      badge: '18 hub',
     },
     {
       icon: Bell,
-      iconBg: 'bg-blue-100 text-blue-700',
-      tag: language === 'en' ? 'Anti-Fine Guard' : 'Pengingat Anti-Denda',
+      iconBg: 'bg-gray-100 text-gray-700 border border-gray-200/80',
       title: language === 'en' ? '10-Minute Expiry Alert' : 'Notifikasi 10 Menit Sebelum Habis',
       desc:
         language === 'en'
           ? 'Extend anytime from your phone without penalty'
           : 'Perpanjang kapan saja lewat aplikasi tanpa penalti',
-      metric: '10m',
-      metricSub: 'alert',
+      badge: '10 mnt',
     },
     {
       icon: MessageSquare,
-      iconBg: 'bg-purple-100 text-purple-700',
-      tag: language === 'en' ? 'Priority Support' : 'Bantuan Prioritas',
-      title: language === 'en' ? '24/7 Live Chat Assistance' : 'Layanan Titi Support 24/7',
+      iconBg: 'bg-gray-100 text-gray-700 border border-gray-200/80',
+      title: language === 'en' ? 'Titi Live Chat Assistance' : 'Layanan Titi Support Harian',
       desc:
         language === 'en'
-          ? 'Fast troubleshooting for door & booking issues'
-          : 'Penanganan cepat untuk kendala pintu atau pemesanan',
-      metric: '24/7',
-      metricSub: 'VIP',
+          ? 'Fast troubleshooting every day 07:00-22:00 WIB for door & booking issues'
+          : 'Penanganan cepat setiap hari 07:00-22:00 WIB untuk kendala pintu atau pemesanan',
+      badge: '07-22 WIB',
     },
   ]
 
   return (
     <div className="flex flex-col min-h-full bg-gray-50">
-      {/* Top Hero Banner inspired by Gojek PLUS */}
+      {/* Top Hero Banner */}
       <div className="bg-gradient-to-b from-green-700 via-green-800 to-emerald-900 px-4 pt-12 pb-8 text-white relative overflow-hidden">
-        {/* Decorative subtle radial glows */}
-        <div className="pointer-events-none absolute -top-12 -right-10 w-44 h-44 rounded-full bg-emerald-400/15 blur-2xl" />
-        <div className="pointer-events-none absolute bottom-0 -left-10 w-36 h-36 rounded-full bg-amber-300/10 blur-2xl" />
 
         {/* Navigation row */}
         <div className="relative flex items-center justify-between mb-5">
@@ -168,36 +170,36 @@ export function Subscription() {
             type="button"
             onClick={() => navigate(-1)}
             aria-label={language === 'en' ? 'Back' : 'Kembali'}
-            className="w-9 h-9 rounded-full bg-black/25 hover:bg-black/35 text-white flex items-center justify-center transition-colors"
+            className="w-11 h-11 rounded-full bg-black/25 hover:bg-black/35 text-white flex items-center justify-center transition-colors"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={18} aria-hidden="true" />
           </button>
 
           <div className="inline-flex items-center gap-1.5 bg-white text-green-900 px-3.5 py-1.5 rounded-full shadow-md">
-            <Crown size={15} className="text-amber-500" />
+            <Crown size={15} className="text-amber-500" aria-hidden="true" />
             <span className="text-xs font-black tracking-wide uppercase">Titipin VIP</span>
           </div>
 
-          <div className="w-9" />
+          <div className="w-11" />
         </div>
 
         {/* Savings Highlight Dark Card */}
         <div className="relative bg-black/25 backdrop-blur-xs border border-white/15 rounded-2xl p-4 text-center shadow-lg">
-          <p className="text-xs text-green-200 font-medium">
+          <p className="text-xs text-green-100 font-medium">
             {hasMonthlyPlan
               ? language === 'en'
                 ? 'Total savings with your active plan'
                 : 'Total hemat paket aktif Anda'
               : language === 'en'
-              ? 'Potential monthly savings with VIP Pass'
-              : 'Potensi hemat bulanan Member VIP'}
+              ? 'Flat 30-day VIP Pass price'
+              : 'Tarif tetap Paket VIP 30 hari'}
           </p>
-          <p className="text-3xl font-black text-white tracking-tight mt-1">
+          <p className="text-3xl font-black text-white tracking-tight mt-1 tabular-nums">
             {hasMonthlyPlan
               ? totalSaved > 0
                 ? formatIDR(totalSaved)
                 : formatIDR(0)
-              : `${formatIDR(250000)}+`}
+              : formatIDR(125000)}
           </p>
           <div className="inline-flex items-center gap-1.5 mt-2 bg-white/10 px-3 py-1 rounded-full text-[11px] text-green-100 font-medium">
             <TrendingUp size={13} className="text-amber-300 flex-shrink-0" />
@@ -251,13 +253,13 @@ export function Subscription() {
 
           {/* Highlight Savings Strip */}
           <div className="bg-emerald-50 border border-emerald-200/70 rounded-xl px-3 py-2.5 flex items-center gap-2 text-xs text-emerald-900">
-            <Sparkles size={15} className="text-emerald-600 flex-shrink-0" />
+            <ShieldCheck size={15} className="text-emerald-700 flex-shrink-0" aria-hidden="true" />
             <span>
               {hasMonthlyPlan ? (
                 totalSaved > 0 ? (
                   <>
                     {language === 'en' ? 'You have saved ' : 'Kamu sudah hemat '}
-                    <strong className="text-emerald-700">{formatIDR(totalSaved)}</strong>
+                    <strong className="text-emerald-700 tabular-nums">{formatIDR(totalSaved)}</strong>
                     {language === 'en' ? ' with this pass!' : ' pakai paket ini!'}
                   </>
                 ) : language === 'en' ? (
@@ -266,9 +268,9 @@ export function Subscription() {
                   'Waktu yang tepat untuk mulai berhemat! Sewa loker S & M gratis sekarang.'
                 )
               ) : language === 'en' ? (
-                'Flat Rp125,000/month — pay once and enjoy free Size S & M lockers daily.'
+                'Flat Rp125,000/month. Pay once and enjoy free Size S & M lockers daily.'
               ) : (
-                'Cukup Rp125.000/bulan — bayar sekali, bebas biaya sewa loker S & M setiap hari.'
+                'Cukup Rp125.000/bulan. Bayar sekali, bebas biaya sewa loker S & M setiap hari.'
               )}
             </span>
           </div>
@@ -277,15 +279,15 @@ export function Subscription() {
           <div className="space-y-2.5 pt-1 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-gray-500 flex items-center gap-2">
-                <Tag size={14} className="text-gray-400" />
+                <Tag size={14} className="text-gray-500" aria-hidden="true" />
                 {language === 'en' ? 'Subscription price' : 'Harga langganan'}
               </span>
-              <span className="font-bold text-gray-900">{formatIDR(125000)}</span>
+              <span className="font-bold text-gray-900 tabular-nums">{formatIDR(125000)}</span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-gray-500 flex items-center gap-2">
-                <Calendar size={14} className="text-gray-400" />
+                <Calendar size={14} className="text-gray-500" aria-hidden="true" />
                 {hasMonthlyPlan
                   ? language === 'en'
                     ? 'Valid until'
@@ -294,7 +296,7 @@ export function Subscription() {
                   ? 'Duration'
                   : 'Masa aktif'}
               </span>
-              <span className="font-bold text-gray-900 text-right">
+              <span className="font-bold text-gray-900 text-right tabular-nums">
                 {hasMonthlyPlan
                   ? formatExpiryDate(planExpiresAt, language)
                   : language === 'en'
@@ -306,10 +308,10 @@ export function Subscription() {
             {hasMonthlyPlan && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-gray-500 flex items-center gap-2">
-                  <Layers size={14} className="text-gray-400" />
+                  <Layers size={14} className="text-gray-500" aria-hidden="true" />
                   {language === 'en' ? 'Active locker quota' : 'Kuota loker terpakai'}
                 </span>
-                <span className="font-bold text-emerald-700">
+                <span className="font-bold text-emerald-700 tabular-nums">
                   {activeSubscriptionCount} / 3 {language === 'en' ? 'active' : 'aktif'}
                 </span>
               </div>
@@ -317,7 +319,7 @@ export function Subscription() {
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-gray-500 flex items-center gap-2">
-                <CreditCard size={14} className="text-gray-400" />
+                <CreditCard size={14} className="text-gray-500" aria-hidden="true" />
                 {language === 'en' ? 'Payment methods' : 'Metode pembayaran'}
               </span>
               <span className="font-semibold text-gray-800">QRIS, E-Wallet, VA</span>
@@ -325,19 +327,19 @@ export function Subscription() {
           </div>
         </div>
 
-        {/* Benefits Section — Voucher / Ticket style cards */}
+        {/* Core VIP Benefits (Featured Voucher Tickets) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-sm font-extrabold text-gray-900">
-              {language === 'en' ? 'Your VIP Benefits' : 'Keuntungan Member VIP'}
+              {language === 'en' ? 'Core VIP Perks' : 'Keuntungan Utama VIP'}
             </h3>
-            <span className="text-[11px] font-bold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full">
-              {benefits.length} {language === 'en' ? 'benefits' : 'benefit'}
+            <span className="text-[11px] font-bold text-green-800 bg-green-100 px-2.5 py-0.5 rounded-full tabular-nums">
+              {coreBenefits.length + supportingBenefits.length} {language === 'en' ? 'benefits' : 'benefit'}
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {benefits.map(({ icon: Icon, iconBg, tag, title, desc, metric, metricSub }) => (
+            {coreBenefits.map(({ icon: Icon, iconBg, tagColor, stubBg, metricColor, tag, title, desc, metric, metricSub }) => (
               <div
                 key={title}
                 className="bg-white rounded-2xl border border-gray-200 shadow-2xs flex items-stretch overflow-hidden"
@@ -347,22 +349,49 @@ export function Subscription() {
                   <div
                     className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${iconBg}`}
                   >
-                    <Icon size={20} />
+                    <Icon size={20} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <span className="inline-block text-[10px] font-bold text-green-700 uppercase tracking-wide">
+                    <span className={`inline-block text-[10px] font-bold uppercase tracking-wide ${tagColor}`}>
                       {tag}
                     </span>
                     <p className="text-sm font-extrabold text-gray-900 leading-snug">{title}</p>
-                    <p className="text-[11px] text-gray-500 leading-snug mt-0.5">{desc}</p>
+                    <p className="text-[11px] text-gray-600 leading-snug mt-0.5">{desc}</p>
                   </div>
                 </div>
 
                 {/* Right Ticket Metric Stub */}
-                <div className="w-20 flex-shrink-0 border-l border-dashed border-gray-200 bg-gray-50/70 flex flex-col items-center justify-center px-2 py-3 text-center">
-                  <span className="text-base font-black text-green-800 leading-none">{metric}</span>
-                  <span className="text-[10px] font-medium text-gray-500 mt-1">{metricSub}</span>
+                <div
+                  className={`w-20 flex-shrink-0 border-l border-dashed border-gray-200 ${stubBg} flex flex-col items-center justify-center px-2 py-3 text-center`}
+                >
+                  <span className={`text-base font-black leading-none tabular-nums ${metricColor}`}>{metric}</span>
+                  <span className="text-[10px] font-medium text-gray-600 mt-1">{metricSub}</span>
                 </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Supporting Perks (Compact Grouped List for RHYTHM 2 Hierarchy) */}
+        <div className="space-y-2">
+          <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide px-1">
+            {language === 'en' ? 'Included Facilities' : 'Fasilitas Pendukung'}
+          </h3>
+          <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100 overflow-hidden">
+            {supportingBenefits.map(({ icon: Icon, iconBg, title, desc, badge }) => (
+              <div key={title} className="flex items-center justify-between gap-3 px-3.5 py-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
+                    <Icon size={17} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-gray-900 leading-snug">{title}</p>
+                    <p className="text-[11px] text-gray-600 leading-snug mt-0.5">{desc}</p>
+                  </div>
+                </div>
+                <span className="flex-shrink-0 text-[11px] font-bold text-green-800 bg-green-50 border border-green-200/70 px-2.5 py-1 rounded-lg tabular-nums whitespace-nowrap">
+                  {badge}
+                </span>
               </div>
             ))}
           </div>

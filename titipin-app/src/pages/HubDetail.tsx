@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, MapPin, Minus, Plus, ShieldCheck, Clock, Check, AlertCircle, Crown, Sparkles, Backpack, Briefcase, Luggage, Ruler } from 'lucide-react'
+import { ArrowLeft, MapPin, Minus, Plus, ShieldCheck, Clock, Check, AlertCircle, Crown, Backpack, Briefcase, Luggage, Ruler } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { supabase } from '../lib/supabase'
 
@@ -183,7 +183,7 @@ export function HubDetail() {
               Pilih Ukuran Loker
             </p>
             {loadingSlots ? (
-              <span className="text-[11px] text-gray-400 animate-pulse">Cek ketersediaan...</span>
+              <span className="text-[11px] text-gray-500 font-medium">Cek ketersediaan...</span>
             ) : (
               <span className="text-[11px] text-green-700 font-semibold bg-green-50 px-2 py-0.5 rounded-md">
                 Slot Tersedia Live
@@ -251,7 +251,7 @@ export function HubDetail() {
                         </span>
                         {isSizeCovered ? (
                           <span className="font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap">
-                            <Sparkles size={11} className="flex-shrink-0" /> Gratis VIP
+                            <Crown size={11} className="flex-shrink-0" aria-hidden="true" /> Gratis VIP
                           </span>
                         ) : (
                           <span className="font-bold text-green-700 whitespace-nowrap">

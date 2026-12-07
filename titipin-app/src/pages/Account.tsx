@@ -27,6 +27,18 @@ export function Account() {
     getInstalledAppVersion().then((v) => setCurrentVersionName(v.versionName))
   }, [])
 
+  useEffect(() => {
+    if (!isLanguageModalOpen && !isPasswordModalOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isPasswordModalOpen && !passwordLoading) setIsPasswordModalOpen(false)
+        if (isLanguageModalOpen) setIsLanguageModalOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isLanguageModalOpen, isPasswordModalOpen, passwordLoading])
+
   const handleLogout = async () => {
     await logoutUser()
     navigate('/auth')
@@ -143,12 +155,13 @@ export function Account() {
               <User size={30} />
             </div>
             <h2 className="text-white text-lg font-bold">{t('accNotSignedIn')}</h2>
-            <p className="text-green-200 text-xs mt-1 mb-4">
+            <p className="text-green-100 text-xs mt-1 mb-4">
               {t('accNotSignedInSub')}
             </p>
             <button
+              type="button"
               onClick={() => navigate('/auth')}
-              className="px-6 py-2.5 bg-white text-green-800 rounded-xl text-xs font-bold shadow-md hover:bg-green-50 transition-all active:scale-95"
+              className="px-6 min-h-[44px] py-2.5 bg-white text-green-800 rounded-xl text-xs font-bold shadow-md hover:bg-green-50 transition-all active:scale-95"
             >
               {t('accSignInBtn')}
             </button>
@@ -157,73 +170,37 @@ export function Account() {
       </div>
 
       <div className="flex-1 px-4 py-5 space-y-5">
-        {/* Monthly Subscription Membership Pass Card — Clickable to open dedicated VIP benefits page */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate('/subscription')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              navigate('/subscription')
-            }
-          }}
-          className={`rounded-2xl p-4 border transition-all cursor-pointer active:scale-[0.99] ${
-            hasMonthlyPlan
-              ? 'bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 border-green-600 text-white shadow-md hover:shadow-lg'
-              : 'bg-gray-50 border-gray-200 hover:border-green-300 hover:bg-green-50/30'
-          }`}
-        >
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <div className="flex items-center gap-2 mb-0.5">
-                <Crown size={18} className={hasMonthlyPlan ? 'text-amber-300' : 'text-gray-400'} />
-                <p className={`text-sm font-bold ${hasMonthlyPlan ? 'text-white' : 'text-gray-800'}`}>
-                  {hasMonthlyPlan ? t('accMemberActive') : t('accMemberInactive')}
-                </p>
+        {/* Monthly Subscription Membership Pass Card */}
+        {hasMonthlyPlan ? (
+          <button
+            type="button"
+            onClick={() => navigate('/subscription')}
+            className="w-full text-left rounded-2xl p-4 border transition-all active:scale-[0.99] bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 border-green-600 text-white shadow-md hover:shadow-lg"
+          >
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <div className="flex items-center gap-2 mb-0.5">
+                  <Crown size={18} className="text-amber-300" aria-hidden="true" />
+                  <p className="text-sm font-bold text-white">{t('accMemberActive')}</p>
+                </div>
+                <p className="text-xs text-green-100">{t('accMemberDescActive')}</p>
               </div>
-              <p className={`text-xs ${hasMonthlyPlan ? 'text-green-100' : 'text-gray-500'}`}>
-                {hasMonthlyPlan ? t('accMemberDescActive') : t('accMemberDescInactive')}
-              </p>
+              <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap bg-amber-400 text-amber-950 shadow-xs">
+                {t('accMemberBadgeActive')}
+              </span>
             </div>
-            <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap ${
-              hasMonthlyPlan
-                ? 'bg-amber-400 text-amber-950 shadow-xs'
-                : 'bg-gray-200 text-gray-600'
-            }`}>
-              {hasMonthlyPlan ? t('accMemberBadgeActive') : t('accMemberBadgeInactive')}
-            </span>
-          </div>
 
-          {!hasMonthlyPlan ? (
-            <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-between text-xs font-bold text-green-700">
-                <span>{language === 'en' ? 'View all VIP benefits' : 'Lihat semua benefit VIP'}</span>
-                <ChevronRight size={16} />
-              </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  navigate('/payment?type=subscription')
-                }}
-                className="w-full py-3 bg-green-700 text-white rounded-xl font-bold text-xs hover:bg-green-800 active:scale-95 transition-all shadow-sm"
-              >
-                {t('accSubscribeBtn')}
-              </button>
-            </div>
-          ) : (
             <div className="pt-3 border-t border-green-600/60 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-green-100">
                 <span className="flex items-center gap-1.5 font-medium whitespace-nowrap">
-                  <CheckCircle2 size={14} className="text-amber-300 flex-shrink-0" />
+                  <CheckCircle2 size={14} className="text-amber-300 flex-shrink-0" aria-hidden="true" />
                   {language === 'en' ? 'Status:' : 'Status Keanggotaan:'} <strong>{t('txActive')}</strong>
                 </span>
-                <span className="text-[11px] bg-black/20 text-green-200 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
+                <span className="text-[11px] bg-black/25 text-green-100 px-2 py-0.5 rounded-md font-mono whitespace-nowrap">
                   {t('accOneAccount')}
                 </span>
               </div>
-              <p className="text-[11px] text-green-200">
+              <p className="text-[11px] text-green-100">
                 {t('accValidUntil', {
                   date: planExpiresAt
                     ? new Date(planExpiresAt).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
@@ -232,17 +209,50 @@ export function Account() {
                         year: 'numeric',
                       })
                     : language === 'en'
-                    ? '17 December 2026'
-                    : '17 Desember 2026',
+                    ? '30 days from activation'
+                    : '30 hari sejak aktivasi',
                 })}
               </p>
-              <div className="w-full py-2 px-3 bg-white/15 hover:bg-white/20 rounded-xl flex items-center justify-between text-xs font-bold text-white transition-colors">
+              <div className="w-full min-h-[44px] py-2 px-3 bg-white/15 hover:bg-white/20 rounded-xl flex items-center justify-between text-xs font-bold text-white transition-colors">
                 <span>{language === 'en' ? 'Check your VIP benefits' : 'Cek benefitmu'}</span>
-                <ChevronRight size={15} />
+                <ChevronRight size={15} aria-hidden="true" />
               </div>
             </div>
-          )}
-        </div>
+          </button>
+        ) : (
+          <div className="rounded-2xl p-4 border bg-gray-50 border-gray-200">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <div className="flex items-center gap-2 mb-0.5">
+                  <Crown size={18} className="text-gray-500" aria-hidden="true" />
+                  <p className="text-sm font-bold text-gray-800">{t('accMemberInactive')}</p>
+                </div>
+                <p className="text-xs text-gray-600">{t('accMemberDescInactive')}</p>
+              </div>
+              <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap bg-gray-200 text-gray-700">
+                {t('accMemberBadgeInactive')}
+              </span>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => navigate('/subscription')}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-green-200 hover:bg-green-50 flex items-center justify-between text-xs font-bold text-green-700 transition-colors"
+              >
+                <span>{language === 'en' ? 'View all VIP benefits' : 'Lihat semua benefit VIP'}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/payment?type=subscription')}
+                className="w-full min-h-[44px] py-3 bg-green-700 text-white rounded-xl font-bold text-xs hover:bg-green-800 active:scale-95 transition-all shadow-sm"
+              >
+                {t('accSubscribeBtn')}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Menu items */}
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-xs">
@@ -270,9 +280,9 @@ export function Account() {
           ))}
         </div>
 
-        <div className="flex items-center justify-center gap-2 text-xs text-gray-400 pb-6">
+        <div className="flex items-center justify-center gap-2 text-xs text-gray-500 pb-6">
           <TitipinLogo size={18} className="flex-shrink-0" />
-          <span>Titipin v1.0.11 • Smart Digital Locker</span>
+          <span>Titipin v{currentVersionName} • Smart Digital Locker</span>
         </div>
       </div>
 
@@ -295,11 +305,12 @@ export function Account() {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsLanguageModalOpen(false)}
                 aria-label="Tutup"
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors flex-shrink-0"
               >
-                <X size={14} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 
@@ -395,9 +406,9 @@ export function Account() {
                 type="button"
                 onClick={() => setIsPasswordModalOpen(false)}
                 aria-label="Tutup"
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors flex-shrink-0"
               >
-                <X size={14} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 

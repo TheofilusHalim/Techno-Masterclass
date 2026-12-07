@@ -113,7 +113,7 @@ interface AppState {
   setSelectedMode: (mode: 'per-hour' | 'subscription') => void
   setSelectedDuration: (dur: number) => void
   addTransaction: (tx: Transaction) => void
-  loadTransactions: (userId?: string) => Promise<void>
+  loadTransactions: (userId?: string) => Promise<{ error: string | null }>
   subscribeMonthly: () => Promise<{ success: boolean; message: string; error?: string }>
   refreshUserProfile: (userId?: string) => Promise<void>
   markNotificationsRead: () => void
@@ -590,14 +590,19 @@ export const useStore = create<AppState>((set, get) => ({
   loadTransactions: async (userId?: string) => {
     try {
       const uid = userId || get().userId
-      if (!uid) return
-      const { data } = await fetchUserTransactions(uid)
-      if (data && data.length > 0) {
+      if (!uid) return { error: null }
+      const { data, error } = await fetchUserTransactions(uid)
+      if (error) {
+        return { error }
+      }
+      if (data) {
         saveJSON(TX_STORAGE_KEY, data)
         set({ transactions: data })
       }
+      return { error: null }
     } catch (err) {
       console.warn('loadTransactions error:', err)
+      return { error: err instanceof Error ? err.message : 'Gagal memuat transaksi.' }
     }
   },
 

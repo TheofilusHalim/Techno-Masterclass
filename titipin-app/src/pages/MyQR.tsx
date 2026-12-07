@@ -304,7 +304,7 @@ export function MyQR() {
                   <span className="absolute bottom-0 right-0 w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br-md -mb-0.5 -mr-0.5" />
 
                   {/* Laser scan line */}
-                  <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-1/2 -translate-y-1/2 animate-pulse" />
+                  <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-1/2 -translate-y-1/2" />
                 </div>
               </div>
               <p className="absolute bottom-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-white text-xs font-medium bg-black/65 px-3.5 py-1.5 rounded-full backdrop-blur-xs border border-white/10">
@@ -316,8 +316,8 @@ export function MyQR() {
           {/* Success Overlay */}
           {scanStatus === 'success' && (
             <div className="absolute inset-0 bg-green-900/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center animate-in fade-in">
-              <div className="w-16 h-16 rounded-full bg-white text-green-700 flex items-center justify-center shadow-lg mb-3 animate-bounce">
-                <CheckCircle2 size={36} />
+              <div className="w-16 h-16 rounded-full bg-white text-green-700 flex items-center justify-center shadow-lg mb-3">
+                <CheckCircle2 size={36} aria-hidden="true" />
               </div>
               <h3 className="text-lg font-bold">Loker {scannedLockerNum || lockerNumber} Terverifikasi!</h3>
               {scanResult && (

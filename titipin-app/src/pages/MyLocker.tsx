@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
-import { Plus, Unlock, Package, CheckCircle2, AlertTriangle, Camera, ShieldCheck, Sparkles, Loader2, PackageOpen, ExternalLink, RefreshCw } from 'lucide-react'
+import { Plus, Unlock, Package, CheckCircle2, AlertTriangle, Camera, ShieldCheck, Loader2, PackageOpen, ExternalLink, RefreshCw, X } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { formatTime } from '../utils/time'
 import { fetchFinishedBookings } from '../lib/lockerService'
@@ -41,6 +41,19 @@ export function MyLocker() {
   const [checkingFine, setCheckingFine] = useState(false)
   const fineFulfillingRef = useRef(false)
   const [, setNowTick] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!showPayFineModal) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isRetrieving) {
+        setPendingFineInvoice(null)
+        setShowPayFineModal(false)
+        setFineError(null)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showPayFineModal, isRetrieving])
   const { t, language } = useTranslation()
   const {
     hasActiveLocker,
@@ -251,8 +264,13 @@ export function MyLocker() {
               <CheckCircle2 size={16} />
               <span>{extendToast}</span>
             </div>
-            <button onClick={() => setExtendToast(null)} className="text-white/80 hover:text-white text-sm">
-              ✕
+            <button
+              type="button"
+              onClick={() => setExtendToast(null)}
+              aria-label="Tutup notifikasi"
+              className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-white/90 hover:text-white transition-colors"
+            >
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -287,7 +305,7 @@ export function MyLocker() {
                       <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-lg border border-amber-400">
                         <div className="flex items-start gap-3">
                           <div className="p-2 bg-white/20 rounded-xl flex-shrink-0 mt-0.5">
-                            <AlertTriangle size={20} className="text-white animate-bounce" />
+                            <AlertTriangle size={20} className="text-white" aria-hidden="true" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
@@ -315,10 +333,10 @@ export function MyLocker() {
                     {bOverdue && (
                       <div className="bg-rose-900/90 border border-rose-500 text-white rounded-2xl p-4 shadow-lg space-y-3">
                         <div className="flex items-center gap-3">
-                          <AlertTriangle size={22} className="flex-shrink-0 text-rose-300 animate-pulse" />
+                          <AlertTriangle size={22} className="flex-shrink-0 text-rose-200" aria-hidden="true" />
                           <div>
                             <p className="font-bold text-sm text-rose-100">
-                              Loker {bLockerNum}: Waktu Sewa Habis — Barang Masih Di Dalam
+                              Loker {bLockerNum}: Waktu Sewa Habis, Barang Masih Di Dalam
                             </p>
                             <p className="text-xs text-rose-300 mt-0.5">
                               Denda keterlambatan mulai berjalan. Lunasi denda & ambil barang Anda segera.
@@ -352,12 +370,13 @@ export function MyLocker() {
                       <div className="flex items-start justify-between mb-5">
                         <div>
                           <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            bOverdue ? 'bg-rose-500/80 text-white' : 'bg-green-600/60 text-green-200'
+                            bOverdue ? 'bg-rose-600 text-white' : 'bg-green-900/70 text-green-100'
                           }`}>
-                            <Sparkles size={10} /> {bOverdue ? 'Overdue • Menunggu Pengambilan' : 'Sesi Loker Aktif'}
+                            {bOverdue ? <AlertTriangle size={11} aria-hidden="true" /> : <CheckCircle2 size={11} aria-hidden="true" />}
+                            {bOverdue ? 'Overdue • Menunggu Pengambilan' : 'Sesi Loker Aktif'}
                           </span>
-                          <p className="text-3xl font-black mt-1">Loker {bLockerNum}</p>
-                          <p className="text-green-200 text-xs mt-1 font-medium">
+                          <p className="text-3xl font-black mt-1 tabular-nums">Loker {bLockerNum}</p>
+                          <p className="text-green-100 text-xs mt-1 font-medium">
                             Ukuran {bSize} • {bLocation}
                           </p>
                         </div>
@@ -372,18 +391,18 @@ export function MyLocker() {
                           {bOverdue ? 'Status Loker' : 'Sisa Waktu Pemakaian'}
                         </p>
                         <p
-                          className={`text-5xl font-black font-mono tracking-tight ${
+                          className={`text-5xl font-black font-mono tracking-tight tabular-nums ${
                             bOverdue
-                              ? 'text-rose-400 animate-pulse'
+                              ? 'text-rose-300'
                               : bAlmostUp
-                              ? 'text-amber-300 animate-pulse'
+                              ? 'text-amber-200'
                               : 'text-white'
                           }`}
                         >
                           {bOverdue ? 'TERLAMBAT' : formatTime(bRemaining)}
                         </p>
-                        <p className="text-[10px] text-green-200/80 mt-1">
-                          {bOverdue ? 'Denda berjalan — segera ambil barang' : 'Sinkronisasi IoT Real-time Supabase'}
+                        <p className="text-[10px] text-green-100 mt-1">
+                          {bOverdue ? 'Denda berjalan, segera ambil barang' : 'Sinkronisasi IoT Real-time Supabase'}
                         </p>
                       </div>
 
@@ -570,7 +589,7 @@ export function MyLocker() {
 
             <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
               <p className="text-xs font-semibold text-rose-700">Total Denda yang Harus Dibayar</p>
-              <p className="text-3xl font-black text-rose-600 mt-1">
+              <p className="text-3xl font-black text-rose-600 mt-1 tabular-nums">
                 {formatIDR(overdueInfo.fee)}
               </p>
               <p className="text-[11px] text-rose-500 mt-1">

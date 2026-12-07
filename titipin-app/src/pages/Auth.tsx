@@ -206,9 +206,9 @@ export function Auth() {
                 }
               }}
               aria-label="Kembali"
-              className="p-2 rounded-full bg-green-600 hover:bg-green-500 transition-colors"
+              className="w-11 h-11 rounded-full bg-green-800/80 hover:bg-green-900 flex items-center justify-center transition-colors flex-shrink-0"
             >
-              <ArrowLeft size={18} className="text-white" />
+              <ArrowLeft size={18} className="text-white" aria-hidden="true" />
             </button>
           )}
           <div className="flex items-center gap-2.5">
@@ -228,7 +228,7 @@ export function Auth() {
             ? 'Forgot Password'
             : 'Set New Password'}
         </h1>
-        <p className="text-green-200 text-xs mt-1">
+        <p className="text-green-100 text-xs mt-1">
           {mode === 'signin'
             ? 'Sign in to access your digital lockers, bookings, and subscription'
             : mode === 'signup'
@@ -240,12 +240,12 @@ export function Auth() {
 
         {/* Tab switch */}
         {(mode === 'signin' || mode === 'signup') && (
-          <div className="flex p-1 bg-green-800/70 backdrop-blur rounded-2xl mt-5">
+          <div className="flex p-1 bg-green-800/80 backdrop-blur rounded-2xl mt-5">
             <button
               type="button"
               onClick={() => handleTabChange('signin')}
-              className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
-                mode === 'signin' ? 'bg-white text-green-800 shadow-sm' : 'text-green-200 hover:text-white'
+              className={`flex-1 min-h-[44px] py-2 text-xs font-bold rounded-xl transition-all ${
+                mode === 'signin' ? 'bg-white text-green-800 shadow-sm' : 'text-green-100 hover:text-white'
               }`}
             >
               Sign In
@@ -253,8 +253,8 @@ export function Auth() {
             <button
               type="button"
               onClick={() => handleTabChange('signup')}
-              className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all ${
-                mode === 'signup' ? 'bg-white text-green-800 shadow-sm' : 'text-green-200 hover:text-white'
+              className={`flex-1 min-h-[44px] py-2 text-xs font-bold rounded-xl transition-all ${
+                mode === 'signup' ? 'bg-white text-green-800 shadow-sm' : 'text-green-100 hover:text-white'
               }`}
             >
               Sign Up
@@ -284,16 +284,17 @@ export function Auth() {
         <form key={mode} onSubmit={handleSubmit} autoComplete={mode === 'signin' ? 'on' : 'off'} className="space-y-4">
           {mode === 'signup' && (
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
+              <label htmlFor="auth-fullname" className="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
               <div className="relative">
-                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                 <input
+                  id="auth-fullname"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Kevin William"
+                  placeholder="Your full name"
                   autoComplete="off"
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required={mode === 'signup'}
                 />
               </div>
@@ -302,17 +303,18 @@ export function Auth() {
 
           {mode !== 'reset' && (
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Email Address</label>
+              <label htmlFor="auth-email" className="block text-xs font-bold text-gray-700 mb-1">Email Address</label>
               <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                 <input
+                  id="auth-email"
                   type="email"
                   name="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
                   autoComplete={mode === 'signin' ? 'email' : 'off'}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required
                 />
               </div>
@@ -322,7 +324,7 @@ export function Auth() {
           {mode !== 'forgot' && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-gray-700">
+                <label htmlFor="auth-password" className="block text-xs font-bold text-gray-700">
                   {mode === 'reset' ? 'New Password' : 'Password'}
                 </label>
                 {mode === 'signin' && (
@@ -333,58 +335,60 @@ export function Auth() {
                       setSuccessMessage(null)
                       setMode('forgot')
                     }}
-                    className="text-xs font-semibold text-green-700 hover:text-green-800 hover:underline"
+                    className="text-xs font-semibold text-green-700 hover:text-green-800 hover:underline py-1"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
               <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                 <input
+                  id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  className="w-full pl-10 pr-11 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 w-11 h-11 flex items-center justify-center rounded-xl"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
-              <p className="text-[11px] text-gray-400 mt-1">Minimum 6 characters</p>
+              <p className="text-[11px] text-gray-500 mt-1">Minimum 6 characters</p>
             </div>
           )}
 
           {mode === 'reset' && (
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Confirm New Password</label>
+              <label htmlFor="auth-confirm-password" className="block text-xs font-bold text-gray-700 mb-1">Confirm New Password</label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                 <input
+                  id="auth-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="new-password"
-                  className="w-full pl-10 pr-11 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   aria-label="Toggle confirm password visibility"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 w-11 h-11 flex items-center justify-center rounded-xl"
                 >
-                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showConfirmPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
             </div>

@@ -12,7 +12,7 @@ export const translations = {
     navAccount: 'Akun',
 
     // Home
-    homeLocation: 'Surabaya — Petra Christian University',
+    homeLocation: 'Surabaya, Petra Christian University',
     homeFindLocker: 'Temukan Loker Pintar',
     homeFindLockerSub: 'Penyimpanan IoT aman & instan di Surabaya',
     homeActiveLocker: 'Loker Aktif',
@@ -66,7 +66,7 @@ export const translations = {
     txHourly: 'Sewa Per Jam',
     txSubscription: 'Langganan',
     txShowing: 'Menampilkan {count} transaksi',
-    txAuditSecure: 'Audit Transaksi Aman',
+    txAuditSecure: 'Tersinkronisasi otomatis',
     txNoData: 'Belum Ada Transaksi',
     txNoDataSub: 'Semua transaksi pemesanan dan perpanjangan sewa loker Anda akan tercatat di sini.',
     txBookNow: 'Pesan Loker Sekarang',
@@ -86,7 +86,7 @@ export const translations = {
     accMemberBadgeInactive: 'Belum Berlangganan',
     accMemberDescActive: 'Akses loker Size S & M bebas biaya jam sewa di seluruh hub.',
     accMemberDescInactive: 'Cukup Rp125.000/bulan untuk akses loker S dan M setiap hari bebas biaya jam sewa.',
-    accSubscribeBtn: 'Berlangganan Sekarang — Rp125.000/bulan',
+    accSubscribeBtn: 'Berlangganan Sekarang (Rp125.000/bulan)',
     accOneAccount: '1 Akun / 30 Hari',
     accValidUntil: 'Berlaku hingga: {date}. Anda tidak dapat berlangganan ganda selama paket aktif.',
     accNotifications: 'Notifikasi',
@@ -132,7 +132,7 @@ export const translations = {
     navAccount: 'Account',
 
     // Home
-    homeLocation: 'Surabaya — Petra Christian University',
+    homeLocation: 'Surabaya, Petra Christian University',
     homeFindLocker: 'Find a Smart Locker',
     homeFindLockerSub: 'Smart IoT storage in Surabaya',
     homeActiveLocker: 'Active Locker',
@@ -186,7 +186,7 @@ export const translations = {
     txHourly: 'Hourly Rental',
     txSubscription: 'Subscription',
     txShowing: 'Showing {count} transactions',
-    txAuditSecure: 'Secure Transaction Audit',
+    txAuditSecure: 'Synced with account',
     txNoData: 'No Transactions Yet',
     txNoDataSub: 'All your booking and extension transactions will appear here.',
     txBookNow: 'Book a Locker Now',
@@ -206,7 +206,7 @@ export const translations = {
     accMemberBadgeInactive: 'Not Subscribed',
     accMemberDescActive: 'Access Size S & M lockers without hourly rental fees across all hubs.',
     accMemberDescInactive: 'Only Rp125,000/month for daily free access to Size S & M lockers.',
-    accSubscribeBtn: 'Subscribe Now — Rp125,000/month',
+    accSubscribeBtn: 'Subscribe Now (Rp125,000/month)',
     accOneAccount: '1 Account / 30 Days',
     accValidUntil: 'Valid until: {date}. Double-subscription is protected while active.',
     accNotifications: 'Notifications',
