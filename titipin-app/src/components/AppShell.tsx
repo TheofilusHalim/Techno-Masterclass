@@ -36,9 +36,14 @@ export function AppShell() {
       }
     })
 
-    // Handle Android deep link callback from email confirmation / password recovery page
+    // Handle Android deep link callback from email confirmation / password recovery / Xendit payment return page
     const handleDeepLinkUrl = async (url?: string | null) => {
       if (!url || !url.startsWith('com.titipin.app://auth-callback')) return
+
+      if (url.includes('payment_return=1')) {
+        window.dispatchEvent(new CustomEvent('titipin:payment-return', { detail: { url } }))
+        return
+      }
 
       const isRecovery = url.includes('type=recovery')
       try {
@@ -69,7 +74,20 @@ export function AppShell() {
     }
 
     let urlListener: { remove: () => Promise<void> } | null = null
+    let appStateListener: { remove: () => Promise<void> } | null = null
     if (Capacitor.isNativePlatform()) {
+      // Keep Supabase session token auto-refreshed whenever app returns to foreground
+      supabase.auth.startAutoRefresh()
+      CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          supabase.auth.startAutoRefresh()
+        } else {
+          supabase.auth.stopAutoRefresh()
+        }
+      }).then((handle) => {
+        appStateListener = handle
+      })
+
       // Handle cold start launch via deep link
       CapApp.getLaunchUrl().then((res) => {
         if (res?.url) handleDeepLinkUrl(res.url)
@@ -85,44 +103,62 @@ export function AppShell() {
 
     return () => {
       urlListener?.remove()
+      appStateListener?.remove()
     }
   }, [])
 
   useEffect(() => {
-    // Check current session from Supabase on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const displayName =
-          session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'
-        useStore.setState({
-          isAuthenticated: true,
-          userId: session.user.id,
-          userEmail: session.user.email || '',
-          userName: displayName,
-        })
-        useStore.getState().refreshUserProfile(session.user.id)
-        useStore.getState().loadActiveBooking(session.user.id)
-      } else {
-        useStore.setState({
-          isAuthenticated: false,
-          userId: null,
-          userEmail: '',
-          userName: '',
-          hasActiveLocker: false,
-          activeBookingId: null,
-          activeBooking: null,
-          activeBookings: [],
-          selectedActiveBookingIndex: 0,
-          isOverdue: false,
-          lateFee: 0,
-          hasMonthlyPlan: false,
-          planExpiresAt: null,
-        })
-        // If not authenticated and not already on /auth or /login, redirect to /auth
+    let initialCheckDone = false
+
+    const applyAuthenticatedUser = (user: { id: string; email?: string; user_metadata?: Record<string, any> }) => {
+      const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
+      useStore.setState({
+        isAuthenticated: true,
+        userId: user.id,
+        userEmail: user.email || '',
+        userName: displayName,
+      })
+      useStore.getState().refreshUserProfile(user.id)
+      useStore.getState().loadActiveBooking(user.id)
+    }
+
+    const clearAuthState = (shouldRedirect: boolean) => {
+      useStore.setState({
+        isAuthenticated: false,
+        userId: null,
+        userEmail: '',
+        userName: '',
+        hasActiveLocker: false,
+        activeBookingId: null,
+        activeBooking: null,
+        activeBookings: [],
+        selectedActiveBookingIndex: 0,
+        isOverdue: false,
+        lateFee: 0,
+        hasMonthlyPlan: false,
+        planExpiresAt: null,
+      })
+      if (shouldRedirect) {
         const currentPath = pathnameRef.current
         if (currentPath !== '/auth' && currentPath !== '/login' && currentPath !== '/faq') {
           navigate('/auth', { replace: true })
         }
+      }
+    }
+
+    // Check persisted session from native SharedPreferences / localStorage on startup
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      initialCheckDone = true
+      if (session?.user) {
+        applyAuthenticatedUser(session.user)
+        // If user already has a valid saved session and landed on /auth (not password reset), go straight Home
+        const currentPath = pathnameRef.current
+        const isResetFlow = window.location.search.includes('reset=1')
+        if ((currentPath === '/auth' || currentPath === '/login') && !isResetFlow) {
+          navigate('/', { replace: true })
+        }
+      } else {
+        clearAuthState(true)
       }
       setIsCheckingAuth(false)
     })
@@ -132,36 +168,9 @@ export function AppShell() {
         navigate('/auth?reset=1', { replace: true })
       }
       if (session?.user) {
-        const displayName =
-          session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'
-        useStore.setState({
-          isAuthenticated: true,
-          userId: session.user.id,
-          userEmail: session.user.email || '',
-          userName: displayName,
-        })
-        useStore.getState().refreshUserProfile(session.user.id)
-        useStore.getState().loadActiveBooking(session.user.id)
-      } else {
-        useStore.setState({
-          isAuthenticated: false,
-          userId: null,
-          userEmail: '',
-          userName: '',
-          hasActiveLocker: false,
-          activeBookingId: null,
-          activeBooking: null,
-          activeBookings: [],
-          selectedActiveBookingIndex: 0,
-          isOverdue: false,
-          lateFee: 0,
-          hasMonthlyPlan: false,
-          planExpiresAt: null,
-        })
-        const currentPath = pathnameRef.current
-        if (currentPath !== '/auth' && currentPath !== '/login' && currentPath !== '/faq') {
-          navigate('/auth', { replace: true })
-        }
+        applyAuthenticatedUser(session.user)
+      } else if (event === 'SIGNED_OUT' || initialCheckDone) {
+        clearAuthState(true)
       }
     })
 

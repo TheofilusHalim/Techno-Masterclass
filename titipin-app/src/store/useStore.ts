@@ -9,7 +9,7 @@ import {
   fetchUserTransactions,
 } from '../lib/lockerService'
 import type { Booking, AccessMethod } from '../lib/database.types'
-import { supabase } from '../lib/supabase'
+import { supabase, saveLastLoginEmail } from '../lib/supabase'
 import { sendSystemNotification } from '../lib/notificationService'
 
 export interface Transaction {
@@ -701,9 +701,11 @@ export const useStore = create<AppState>((set, get) => ({
 
       if (data?.user) {
         const displayName = data.user.user_metadata?.full_name || email.split('@')[0]
+        const resolvedEmail = data.user.email || email.trim()
+        void saveLastLoginEmail(resolvedEmail)
         set({
           userName: displayName,
-          userEmail: data.user.email || email,
+          userEmail: resolvedEmail,
           userId: data.user.id,
           isAuthenticated: true,
         })

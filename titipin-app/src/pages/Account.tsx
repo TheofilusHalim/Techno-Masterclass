@@ -245,7 +245,7 @@ export function Account() {
           ))}
         </div>
 
-        <p className="text-center text-xs text-gray-400 pb-2">Titipin v1.0.10 • Smart Digital Locker</p>
+        <p className="text-center text-xs text-gray-400 pb-2">Titipin v1.0.11 • Smart Digital Locker</p>
       </div>
 
       {/* Language Selection Dialog / Popup */}

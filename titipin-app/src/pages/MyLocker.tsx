@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Unlock, Package, CheckCircle2, AlertTriangle, Camera, ShieldCheck, Sparkles, Loader2, PackageOpen } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
+import { Plus, Unlock, Package, CheckCircle2, AlertTriangle, Camera, ShieldCheck, Sparkles, Loader2, PackageOpen, ExternalLink, RefreshCw } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { formatTime } from '../utils/time'
 import { fetchFinishedBookings } from '../lib/lockerService'
+import {
+  createXenditInvoice,
+  checkXenditInvoiceStatus,
+  type PaymentChannelChoice,
+  type XenditInvoiceSession,
+} from '../lib/paymentService'
 import type { Booking } from '../lib/database.types'
 import { useTranslation } from '../utils/i18n'
 
@@ -28,7 +35,11 @@ export function MyLocker() {
   const [loadingFinished, setLoadingFinished] = useState(false)
   const [isRetrieving, setIsRetrieving] = useState(false)
   const [showPayFineModal, setShowPayFineModal] = useState(false)
-  const [finePaymentMethod, setFinePaymentMethod] = useState('QRIS')
+  const [finePaymentMethod, setFinePaymentMethod] = useState<PaymentChannelChoice>('qris')
+  const [pendingFineInvoice, setPendingFineInvoice] = useState<XenditInvoiceSession | null>(null)
+  const [fineError, setFineError] = useState<string | null>(null)
+  const [checkingFine, setCheckingFine] = useState(false)
+  const fineFulfillingRef = useRef(false)
   const [, setNowTick] = useState(() => Date.now())
   const { t, language } = useTranslation()
   const {
@@ -45,6 +56,7 @@ export function MyLocker() {
     retrieveItems,
     loadActiveBooking,
     userId,
+    userEmail,
     isOverdue,
   } = useStore()
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -117,15 +129,93 @@ export function MyLocker() {
     }
   }
 
+  const completeFineAfterPaid = useCallback(
+    async (paidLabel: string) => {
+      if (fineFulfillingRef.current) return
+      fineFulfillingRef.current = true
+      setIsRetrieving(true)
+      const releasedLocker = lockerNumber
+      const result = await retrieveItems(paidLabel)
+      setIsRetrieving(false)
+      setPendingFineInvoice(null)
+      setShowPayFineModal(false)
+      setFineError(null)
+      fineFulfillingRef.current = false
+      if (result.success) {
+        setExtendToast(
+          `Denda lunas (${formatIDR(result.lateFee || overdueInfo.fee)})! Pintu Loker ${releasedLocker} terbuka, silakan ambil barang Anda.`
+        )
+        setTimeout(() => setExtendToast(null), 5000)
+      }
+    },
+    [lockerNumber, retrieveItems, overdueInfo.fee]
+  )
+
+  const verifyFineInvoice = useCallback(
+    async (manual = false) => {
+      if (!pendingFineInvoice || fineFulfillingRef.current) return
+      if (manual) {
+        setCheckingFine(true)
+        setFineError(null)
+      }
+      const { data, error } = await checkXenditInvoiceStatus(pendingFineInvoice.invoice_id)
+      if (manual) setCheckingFine(false)
+
+      if (error) {
+        if (manual) setFineError(error)
+        return
+      }
+      if (data?.is_paid) {
+        const channel = data.payment_channel || data.payment_method || finePaymentMethod.toUpperCase()
+        await completeFineAfterPaid(`Xendit ${channel}`)
+      } else if (data?.is_expired) {
+        setPendingFineInvoice(null)
+        setFineError('Invoice denda kedaluwarsa. Silakan buat ulang pembayaran denda.')
+      } else if (manual) {
+        setFineError('Pembayaran denda belum terkonfirmasi lunas di Xendit.')
+      }
+    },
+    [pendingFineInvoice, finePaymentMethod, completeFineAfterPaid]
+  )
+
+  useEffect(() => {
+    if (!pendingFineInvoice) return
+    const timer = setInterval(() => void verifyFineInvoice(false), 3000)
+    const onResume = () => void verifyFineInvoice(false)
+    window.addEventListener('focus', onResume)
+    window.addEventListener('titipin:payment-return', onResume)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', onResume)
+      window.removeEventListener('titipin:payment-return', onResume)
+    }
+  }, [pendingFineInvoice, verifyFineInvoice])
+
   const handlePayFineAndUnlock = async () => {
+    setFineError(null)
+    if (overdueInfo.fee <= 0) {
+      await completeFineAfterPaid('FREE')
+      return
+    }
     setIsRetrieving(true)
-    const releasedLocker = lockerNumber
-    const result = await retrieveItems(finePaymentMethod)
+    const { data, error } = await createXenditInvoice({
+      amount: overdueInfo.fee,
+      description: `Pelunasan Denda Overdue Loker ${lockerNumber} (${overdueInfo.minutes} menit)`,
+      payerEmail: userEmail || undefined,
+      paymentMethod: finePaymentMethod,
+    })
     setIsRetrieving(false)
-    setShowPayFineModal(false)
-    if (result.success) {
-      setExtendToast(`Denda lunas (${formatIDR(result.lateFee || overdueInfo.fee)})! Pintu Loker ${releasedLocker} terbuka, silakan ambil barang Anda.`)
-      setTimeout(() => setExtendToast(null), 5000)
+
+    if (error || !data?.invoice_url) {
+      setFineError(error || 'Gagal membuat invoice Xendit untuk pelunasan denda.')
+      return
+    }
+
+    setPendingFineInvoice(data)
+    if (Capacitor.isNativePlatform()) {
+      window.open(data.invoice_url, '_system')
+    } else {
+      window.open(data.invoice_url, '_blank')
     }
   }
 
@@ -488,43 +578,103 @@ export function MyLocker() {
               </p>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-gray-700">Pilih Metode Pembayaran</p>
-              <div className="grid grid-cols-3 gap-2">
-                {(['QRIS', 'E-Wallet', 'VA Bank'] as const).map((method) => (
-                  <button
-                    key={method}
-                    type="button"
-                    onClick={() => setFinePaymentMethod(method)}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all ${
-                      finePaymentMethod === method
-                        ? 'bg-green-700 text-white border-green-700 shadow-sm'
-                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                    }`}
-                  >
-                    {method}
-                  </button>
-                ))}
+            {fineError && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl p-3">
+                {fineError}
               </div>
-            </div>
+            )}
 
-            <div className="space-y-2 pt-1">
-              <button
-                onClick={handlePayFineAndUnlock}
-                disabled={isRetrieving}
-                className="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60 active:scale-95 transition-all shadow-md"
-              >
-                {isRetrieving ? <Loader2 size={16} className="animate-spin" /> : <Unlock size={16} />}
-                {isRetrieving ? 'Memproses Pembayaran...' : `Bayar ${formatIDR(overdueInfo.fee)} & Buka Loker`}
-              </button>
-              <button
-                onClick={() => setShowPayFineModal(false)}
-                disabled={isRetrieving}
-                className="w-full py-2.5 rounded-xl text-gray-500 font-bold text-xs hover:bg-gray-100 transition-all"
-              >
-                Batal
-              </button>
-            </div>
+            {pendingFineInvoice ? (
+              <div className="space-y-2.5 pt-1">
+                <p className="text-xs text-gray-600 text-center leading-relaxed">
+                  Selesaikan pembayaran denda (atau klik <strong>Simulate Payment</strong>) di halaman Xendit. Pintu loker akan terbuka otomatis begitu lunas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (Capacitor.isNativePlatform()) {
+                      window.open(pendingFineInvoice.invoice_url, '_system')
+                    } else {
+                      window.open(pendingFineInvoice.invoice_url, '_blank')
+                    }
+                  }}
+                  className="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <ExternalLink size={14} />
+                  Buka Halaman Pembayaran Xendit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void verifyFineInvoice(true)}
+                  disabled={checkingFine || isRetrieving}
+                  className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {checkingFine ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                  {checkingFine ? 'Memeriksa ke Xendit...' : 'Saya Sudah Bayar (Cek Status)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingFineInvoice(null)
+                    setShowPayFineModal(false)
+                    setFineError(null)
+                  }}
+                  disabled={isRetrieving}
+                  className="w-full py-2 rounded-xl text-gray-500 font-bold text-xs hover:bg-gray-100 transition-all"
+                >
+                  Batal
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-gray-700">Pilih Metode Pembayaran (Xendit)</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { key: 'qris', label: 'QRIS' },
+                        { key: 'ewallet', label: 'E-Wallet' },
+                        { key: 'va', label: 'VA Bank' },
+                      ] as const
+                    ).map((method) => (
+                      <button
+                        key={method.key}
+                        type="button"
+                        onClick={() => setFinePaymentMethod(method.key)}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all ${
+                          finePaymentMethod === method.key
+                            ? 'bg-green-700 text-white border-green-700 shadow-sm'
+                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        {method.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <button
+                    onClick={handlePayFineAndUnlock}
+                    disabled={isRetrieving}
+                    className="w-full py-3 rounded-xl bg-green-700 hover:bg-green-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 disabled:opacity-60 active:scale-95 transition-all shadow-md"
+                  >
+                    {isRetrieving ? <Loader2 size={16} className="animate-spin" /> : <Unlock size={16} />}
+                    {isRetrieving ? 'Membuat Invoice Xendit...' : `Bayar ${formatIDR(overdueInfo.fee)} via Xendit`}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowPayFineModal(false)
+                      setFineError(null)
+                    }}
+                    disabled={isRetrieving}
+                    className="w-full py-2.5 rounded-xl text-gray-500 font-bold text-xs hover:bg-gray-100 transition-all"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

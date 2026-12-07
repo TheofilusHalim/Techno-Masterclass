@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { supabase } from '../lib/supabase'
+import { supabase, loadLastLoginEmail } from '../lib/supabase'
 
 export function Auth() {
   const navigate = useNavigate()
@@ -34,8 +34,9 @@ export function Auth() {
     setSuccessMessage(null)
   }
 
-  // Clear all fields whenever the page is mounted or left
+  // Clear fields on navigation and prefill last remembered email for Sign In convenience
   useEffect(() => {
+    let active = true
     resetFields()
     const params = new URLSearchParams(location.search)
     if (params.get('reset') === '1') {
@@ -46,11 +47,22 @@ export function Auth() {
       setSuccessMessage(
         'Kata sandi berhasil diperbarui! Sesi sebelumnya telah dikeluarkan, silakan masuk kembali menggunakan kata sandi baru Anda.'
       )
+      loadLastLoginEmail().then((savedEmail) => {
+        if (active && savedEmail) setEmail(savedEmail)
+      })
     } else if (params.get('verified') === '1') {
       setMode('signin')
       setSuccessMessage('Email berhasil dikonfirmasi! Silakan masuk dengan email dan kata sandi Anda.')
+      loadLastLoginEmail().then((savedEmail) => {
+        if (active && savedEmail) setEmail(savedEmail)
+      })
+    } else {
+      loadLastLoginEmail().then((savedEmail) => {
+        if (active && savedEmail) setEmail(savedEmail)
+      })
     }
     return () => {
+      active = false
       resetFields()
     }
   }, [location.pathname, location.search])
@@ -265,7 +277,7 @@ export function Auth() {
           </div>
         )}
 
-        <form key={mode} onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
+        <form key={mode} onSubmit={handleSubmit} autoComplete={mode === 'signin' ? 'on' : 'off'} className="space-y-4">
           {mode === 'signup' && (
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
@@ -291,10 +303,11 @@ export function Auth() {
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="email"
+                  name="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  autoComplete="off"
+                  autoComplete={mode === 'signin' ? 'email' : 'off'}
                   className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required
                 />
@@ -326,10 +339,11 @@ export function Auth() {
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  autoComplete="new-password"
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                   className="w-full pl-10 pr-11 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:bg-white transition-all"
                   required
                 />
